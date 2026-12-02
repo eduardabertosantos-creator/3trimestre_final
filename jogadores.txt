@@ -1,0 +1,2 @@
+eduarda,10
+maria,10

@@ -1,0 +1,199 @@
+# LOJA COMPLETA - NÃO TRAVA
+# Arquivo: nome;tamanho;preco;quantidade
+
+def ler_numero(texto):
+    # Pede número até digitar certo, não trava se digitar letra
+    while True:
+        valor = input(texto).replace(",", ".").strip()
+        try:
+            return float(valor)
+        except:
+            print("❌ Digita só número! Tenta de novo.")
+
+def ler_inteiro(texto):
+    while True:
+        valor = input(texto).strip()
+        try:
+            return int(valor)
+        except:
+            print("❌ Digita só número inteiro! Tenta de novo.")
+
+def ler_roupas():
+    try:
+        with open("roupas.txt", "r", encoding="utf-8") as arquivo:
+            linhas = arquivo.readlines()
+    except:
+        return []
+
+    roupas = []
+    for linha in linhas:
+        linha = linha.strip()
+        if linha == "":
+            continue
+        try:
+            # Aceita ; ou ,
+            if ";" in linha:
+                partes = linha.split(";")
+            else:
+                partes = linha.split(",")
+
+            if len(partes) == 5:  # blusa,m,25,99,15
+                nome, tamanho, p1, p2, qtd = partes
+                preco = float(f"{p1}.{p2}")
+            elif len(partes) == 4:  # blusa;m;25,99;15
+                nome, tamanho, preco, qtd = partes
+                preco = float(str(preco).replace(",", "."))
+            else:
+                continue
+
+            roupas.append([nome.strip(), tamanho.strip().upper(), preco, int(qtd)])
+        except:
+            print(f"⚠️ Pulando linha com erro: {linha}")
+            continue
+    return roupas
+
+def salvar_todas(roupas):
+    try:
+        with open("roupas.txt", "w", encoding="utf-8") as arquivo:
+            for nome, tamanho, preco, qtd in roupas:
+                arquivo.write(f"{nome};{tamanho};{preco};{qtd}\n")
+    except:
+        print("❌ Erro ao salvar!")
+
+def cadastrar():
+    print("\n--- CADASTRAR ---")
+    nome = input("Nome: ").strip()
+    if nome == "":
+        print("❌ Nome não pode ser vazio!")
+        return
+    tamanho = input("Tamanho (P/M/G): ").strip().upper()
+    preco = ler_numero("Preço (pode usar vírgula, ex: 25,99): ")
+    qtd = ler_inteiro("Quantidade: ")
+
+    try:
+        with open("roupas.txt", "a", encoding="utf-8") as arquivo:
+            arquivo.write(f"{nome};{tamanho};{preco};{qtd}\n")
+        print(f"✅ {nome} cadastrada!")
+    except:
+        print("❌ Erro ao salvar!")
+
+def listar():
+    print("\n--- ESTOQUE ---")
+    roupas = ler_roupas()
+    if not roupas:
+        print("Estoque vazio. Cadastra uma roupa primeiro!")
+        return
+    for nome, tamanho, preco, qtd in roupas:
+        print(f"{nome} | Tam: {tamanho} | R$ {preco:.2f} | Qtd: {qtd}")
+
+def vender():
+    print("\n--- VENDER ---")
+    roupas = ler_roupas()
+    if not roupas:
+        print("Estoque vazio!")
+        return
+    busca = input("Qual roupa? ").strip().lower()
+    qtd_vender = ler_inteiro("Quantas? ")
+    achou = False
+    for r in roupas:
+        if busca in r[0].lower():
+            achou = True
+            if r[3] >= qtd_vender:
+                r[3] -= qtd_vender
+                total = qtd_vender * r[2]
+                print(f"✅ Vendido {r[0]}! Total: R$ {total:.2f} | Restam: {r[3]}")
+            else:
+                print(f"❌ Só tem {r[3]} de {r[0]}!")
+    salvar_todas(roupas)
+    if not achou:
+        print("❌ Não achei! Roupas no estoque:")
+        for nome, _, _, _ in roupas:
+            print(f" - {nome}")
+
+def quantidade_total():
+    print("\n--- QUANTIDADE TOTAL ---")
+    roupas = ler_roupas()
+    total = 0
+    for nome, tamanho, preco, qtd in roupas:
+        print(f"{nome}: {qtd} peças")
+        total += qtd
+    print(f"\nTOTAL: {total} peças")
+
+def desconto():
+    print("\n--- DESCONTO ---")
+    roupas = ler_roupas()
+    if not roupas:
+        print("Estoque vazio!")
+        return
+    busca = input("Qual roupa? ").strip().lower()
+    desc = ler_numero("Desconto %: ")
+    achou = False
+    for r in roupas:
+        if busca in r[0].lower():
+            achou = True
+            novo = r[2] - (r[2] * desc / 100)
+            print(f"✅ {r[0]}: R$ {r[2]:.2f} -> R$ {novo:.2f}")
+            r[2] = round(novo, 2)
+    salvar_todas(roupas)
+    if not achou:
+        print("❌ Não achei essa roupa!")
+
+def mais_cara():
+    print("\n--- MAIS CARA ---")
+    roupas = ler_roupas()
+    if not roupas:
+        print("Estoque vazio!")
+        return
+    cara = roupas[0]
+    for r in roupas:
+        if r[2] > cara[2]:
+            cara = r
+    print(f"Mais cara: {cara[0]} - R$ {cara[2]:.2f}")
+
+def mais_barata():
+    print("\n--- MAIS BARATA ---")
+    roupas = ler_roupas()
+    if not roupas:
+        print("Estoque vazio!")
+        return
+    barata = roupas[0]
+    for r in roupas:
+        if r[2] < barata[2]:
+            barata = r
+    print(f"Mais barata: {barata[0]} - R$ {barata[2]:.2f}")
+
+# MENU - COM PROTEÇÃO GERAL
+while True:
+    try:
+        print("\n=== LOJA COMPLETA ===")
+        print("1 - Cadastrar")
+        print("2 - Ver Estoque")
+        print("3 - Vender")
+        print("4 - Quantidade Total")
+        print("5 - Dar Desconto")
+        print("6 - Mais Cara")
+        print("7 - Mais Barata")
+        print("8 - Sair")
+        opcao = input("Escolha: ").strip()
+
+        if opcao == "1":
+            cadastrar()
+        elif opcao == "2":
+            listar()
+        elif opcao == "3":
+            vender()
+        elif opcao == "4":
+            quantidade_total()
+        elif opcao == "5":
+            desconto()
+        elif opcao == "6":
+            mais_cara()
+        elif opcao == "7":
+            mais_barata()
+        elif opcao == "8":
+            print("Saindo... Até logo!")
+            break
+        else:
+            print("❌ Digita um número de 1 a 8!")
+    except Exception as e:
+        print(f"⚠️ Deu um erro, mas vou continuar: {e}")
